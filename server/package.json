@@ -5,7 +5,8 @@
   "type": "module",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
-    "build": "prisma generate --config prisma.config.ts",
+    "build": "prisma generate --config prisma.config.ts && npm run typecheck",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
     "start": "node --import tsx src/index.ts",
     "dev": "node --env-file-if-exists=../.env --import tsx --watch src/index.ts",
     "db:generate": "prisma generate --config prisma.config.ts",
