@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum Privacy {
+  FAMILY_ONLY
+  PRIVATE
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum EventKind {
+  BIRTHDAY
+  ANNIVERSARY
+  GATHERING
+  OTHER
+}
+
+model Family {
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  members User[]
+  invites Invite[]
+  posts Post[]
+  albums Album[]
+  events Event[]
+  notifications Notification[]
+}
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  name String
+  bio String?
+  profession String?
+  birthday DateTime?
+  city String?
+  country String?
+  latitude Float?
+  longitude Float?
+  avatarKey String?
+  role Role @default(MEMBER)
+  privacy Privacy @default(FAMILY_ONLY)
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  parentOf User[] @relation("FamilyLineage")
+  parents User[] @relation("FamilyLineage")
+  posts Post[]
+  likes Like[]
+  comments Comment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deviceTokens DeviceToken[]
+  notifications Notification[]
+  refreshTokens RefreshToken[]
+  @@index([familyId, name])
+}
+
+model Invite {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  email String?
+  role Role @default(MEMBER)
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  redeemedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([familyId, expiresAt])
+}
+
+model Post {
+  id String @id @default(cuid())
+  text String
+  privacy Privacy @default(FAMILY_ONLY)
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  media Media[]
+  likes Like[]
+  comments Comment[]
+  createdAt DateTime @default(now())
+  @@index([familyId, createdAt])
+}
+
+model Like {
+  userId String
+  postId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@id([userId, postId])
+}
+
+model Comment {
+  id String @id @default(cuid())
+  text String
+  userId String
+  postId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([postId, createdAt])
+}
+
+model Album {
+  id String @id @default(cuid())
+  title String
+  description String?
+  privacy Privacy @default(FAMILY_ONLY)
+  createdById String
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  media Media[]
+  createdAt DateTime @default(now())
+  @@index([familyId, createdAt])
+}
+
+model Media {
+  id String @id @default(cuid())
+  key String @unique
+  kind MediaKind
+  mimeType String
+  sizeBytes Int
+  privacy Privacy @default(FAMILY_ONLY)
+  postId String?
+  post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  albumId String?
+  album Album? @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  uploadedAt DateTime?
+  @@index([postId])
+  @@index([albumId])
+}
+
+model Event {
+  id String @id @default(cuid())
+  title String
+  description String?
+  kind EventKind
+  startsAt DateTime
+  location String?
+  createdById String?
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([familyId, startsAt])
+}
+
+model DeviceToken {
+  id String @id @default(cuid())
+  token String @unique
+  platform String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+
+model Notification {
+  id String @id @default(cuid())
+  title String
+  body String
+  kind String
+  entityId String?
+  readAt DateTime?
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId String
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@unique([userId, kind, entityId])
+}
+
+model RefreshToken {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, expiresAt])
+}
