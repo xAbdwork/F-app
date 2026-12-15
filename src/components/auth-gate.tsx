@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { TreeDeciduous, ShieldCheck, ArrowRight, LoaderCircle, LockKeyhole } from "lucide-react";
 
-const API_URL=process.env.NEXT_PUBLIC_API_URL||"http://localhost:4000/api";
+const API_URL=process.env.NEXT_PUBLIC_API_URL||(process.env.NODE_ENV==="production"?"/api":"http://localhost:4000/api");
 type SignedInUser={id:string;name:string;email:string;role:"ADMIN"|"MEMBER"};
 const TokenContext=createContext<{token:string;user:SignedInUser;logout:()=>Promise<void>}|null>(null);
 export const useAuth=()=>useContext(TokenContext);

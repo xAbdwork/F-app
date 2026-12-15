@@ -3,7 +3,7 @@ node_modules/
 out/
 coverage/
 .tsbuildinfo
-src/generated/prisma/
+**/generated/prisma/
 .env
 .env.*
 !.env.example

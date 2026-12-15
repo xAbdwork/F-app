@@ -1,17 +1,18 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { SignJWT } from "jose";
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { notifyFamily } from "./push";
+import { notifyFamily, notifyUpcomingBirthdays } from "./push";
 import { prisma } from "./prisma";
 import { env } from "./env";
 import { issueAccessToken, requireAdmin, requireAuth } from "./auth";
 
 export const api = Router();
 function broadcastNotice(req:import("express").Request,args:Parameters<typeof notifyFamily>[0]){void notifyFamily(args).then(created=>{if(created)req.app.get("io")?.to(args.familyId).emit("notification:created")}).catch(error=>console.error("Could not create family notification.",error instanceof Error?error.message:"unknown error"))}
+api.get("/cron/birthdays",async(req,res,next)=>{try{if(!env.CRON_SECRET)return res.status(503).json({error:"Scheduled notifications are not configured."});const supplied=req.header("authorization")?.replace(/^Bearer\s+/i,"")??"";const expected=Buffer.from(env.CRON_SECRET);const actual=Buffer.from(supplied);if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return res.status(401).json({error:"Unauthorized."});const families=await notifyUpcomingBirthdays();for(const familyId of families)req.app.get("io")?.to(familyId).emit("notification:created");res.json({ok:true,familiesNotified:families.length})}catch(error){next(error)}});
 const cookieOptions={httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:(process.env.NODE_ENV==="production"?"none":"lax") as "none"|"lax",path:"/api/auth",maxAge:30*24*60*60*1000};
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const accessKey = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
