@@ -5,7 +5,7 @@ import { z } from "zod";
 import { SignJWT } from "jose";
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { notifyFamily, notifyUpcomingBirthdays } from "./push";
+import { isPushDeliveryConfigured, notifyFamily, notifyUpcomingBirthdays } from "./push";
 import { prisma } from "./prisma";
 import { env } from "./env";
 import { issueAccessToken, requireAdmin, requireAuth } from "./auth";
@@ -82,6 +82,7 @@ api.post("/media/:id/complete",requireAuth,async(req,res,next)=>{try{if(!r2)retu
 api.get("/media/:id/url",requireAuth,async(req,res,next)=>{try{if(!r2)return res.status(503).json({error:"Private media storage is not configured."});const id=z.string().min(1).parse(req.params.id);const media=await prisma.media.findFirst({where:{id,uploadedAt:{not:null},OR:[{post:{familyId:req.session!.familyId,OR:[{privacy:"FAMILY_ONLY"},{privacy:"PRIVATE",authorId:req.session!.sub}]}},{album:{familyId:req.session!.familyId,OR:[{privacy:"FAMILY_ONLY"},{privacy:"PRIVATE",createdById:req.session!.sub}]}}]},include:{post:{select:{privacy:true,authorId:true}},album:{select:{privacy:true,createdById:true}}}});if(!media)return res.status(404).json({error:"Media not found."});if(media.privacy==="PRIVATE"&&media.post?.authorId!==req.session!.sub&&media.album?.createdById!==req.session!.sub)return res.status(403).json({error:"You do not have access to this private media."});const url=await getSignedUrl(r2,new GetObjectCommand({Bucket:env.R2_BUCKET_NAME!,Key:media.key}),{expiresIn:180});res.json({url,expiresIn:180})}catch(e){next(e)}});
 
 api.get("/notifications",requireAuth,async(req,res,next)=>{try{res.json(await prisma.notification.findMany({where:{userId:req.session!.sub,familyId:req.session!.familyId},orderBy:{createdAt:"desc"},take:50}))}catch(e){next(e)}});
+api.get("/notifications/push-status",requireAuth,(_req,res)=>res.json({deliveryConfigured:isPushDeliveryConfigured()}));
 api.patch("/notifications/:id/read",requireAuth,async(req,res,next)=>{try{const id=z.string().min(1).parse(req.params.id);const result=await prisma.notification.updateMany({where:{id,userId:req.session!.sub,familyId:req.session!.familyId},data:{readAt:new Date()}});if(!result.count)return res.status(404).json({error:"Notification not found."});res.json({ok:true})}catch(e){next(e)}});
 api.post("/devices",requireAuth,async(req,res,next)=>{try{const input=z.object({token:z.string().min(20).max(4096),platform:z.enum(["web","ios","android"])}).parse(req.body);const owner=await prisma.deviceToken.findUnique({where:{token:input.token},select:{userId:true}});if(owner&&owner.userId!==req.session!.sub)return res.status(409).json({error:"That push token belongs to another family account."});await prisma.deviceToken.upsert({where:{token:input.token},create:{...input,userId:req.session!.sub},update:{platform:input.platform}});res.status(204).end()}catch(e){if(e instanceof z.ZodError)return res.status(400).json({error:"Invalid device details."});next(e)}});
 api.delete("/devices",requireAuth,async(req,res,next)=>{try{const input=z.object({token:z.string().min(20).max(4096)}).parse(req.body);await prisma.deviceToken.deleteMany({where:{token:input.token,userId:req.session!.sub}});res.status(204).end()}catch(e){next(e)}});

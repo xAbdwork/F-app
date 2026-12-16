@@ -4,6 +4,7 @@ import { env } from "./env";
 import { prisma } from "./prisma";
 
 function pushEnabled(){return !!(env.FIREBASE_PROJECT_ID&&env.FIREBASE_CLIENT_EMAIL&&env.FIREBASE_PRIVATE_KEY)}
+export function isPushDeliveryConfigured(){return pushEnabled()}
 function setupFirebase(){if(!pushEnabled())return null;const app=getApps()[0]??initializeApp({credential:cert({projectId:env.FIREBASE_PROJECT_ID!,clientEmail:env.FIREBASE_CLIENT_EMAIL!,privateKey:env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g,"\n")})});return getMessaging(app)}
 export async function notifyFamily(args:{familyId:string;exceptUserId:string;title:string;body:string;kind:string;entityId?:string}){
  const users=await prisma.user.findMany({where:{familyId:args.familyId,id:{not:args.exceptUserId}},select:{id:true,deviceTokens:{select:{token:true}}}});
