@@ -1,4 +1,4 @@
-# Farooquies
+# Farooqies
 
 **Many generations. One family.** A private family app for sharing updates, exploring relationships, and preserving memories across generations.
 

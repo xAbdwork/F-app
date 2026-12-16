@@ -40,7 +40,7 @@ export function InstallAppButton() {
 
   if (installed) return null;
   return <span className="install-app-wrap">
-    <button className="install-app-btn" onClick={() => void install()} aria-label="Install Farooquies app"><Download size={15}/><span>Install app</span></button>
+    <button className="install-app-btn" onClick={() => void install()} aria-label="Install Farooqies app"><Download size={15}/><span>Install app</span></button>
     {message && <span className="install-app-message" role="status">{message}</span>}
   </span>;
 }

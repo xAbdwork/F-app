@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Farooquies — Many generations. One family.",
+  title: "Farooqies — Many generations. One family.",
   description: "A private family home for sharing everyday moments and preserving your family's story.",
   manifest: "/manifest.json",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Farooquies" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Farooqies" },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };
 

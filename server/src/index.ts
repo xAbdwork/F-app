@@ -139,7 +139,7 @@ if (process.env.VERCEL !== "1") {
 export default http;
 
 if (process.env.VERCEL !== "1") {
-  const server = http.listen(env.API_PORT, () => console.log(`Farooquies API listening on port ${env.API_PORT}`));
+  const server = http.listen(env.API_PORT, () => console.log(`Farooqies API listening on port ${env.API_PORT}`));
   async function shutdown() {
     server.close();
     io.close();
