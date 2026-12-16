@@ -7,5 +7,15 @@ coverage/
 .env
 .env.*
 !.env.example
+# Local credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+service-account*.json
+credentials*.json
+.secrets/
 *.log
 dist/

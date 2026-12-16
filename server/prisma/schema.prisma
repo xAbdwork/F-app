@@ -46,6 +46,8 @@ model User {
   id String @id @default(cuid())
   email String @unique
   passwordHash String
+  failedLoginAttempts Int @default(0)
+  loginLockedUntil DateTime?
   name String
   bio String?
   profession String?

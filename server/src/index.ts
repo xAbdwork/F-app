@@ -18,7 +18,10 @@ const app = express();
 let redisReady: Promise<void> = Promise.resolve();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  referrerPolicy: { policy: "no-referrer" },
+}));
 app.use(cookieParser());
 
 const allowedOrigins = new Set([
@@ -39,6 +42,15 @@ const corsOptions: CorsOptions = {
 };
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "32kb" }));
+app.use("/api", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  const origin = req.get("origin");
+  const changesState = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+  if (changesState && origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({ error: "This request origin is not allowed." });
+  }
+  next();
+});
 app.use((_req, _res, next) => {
   void redisReady.then(() => next()).catch(next);
 });
@@ -51,9 +63,25 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many sign-in attempts. Please wait a little and try again." },
 });
+const loginLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many failed sign-in attempts. Please wait five minutes and try again." },
+});
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 180,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please wait a moment and try again." },
+});
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
-app.use("/api", api);
+app.use("/api/auth/login", loginLimiter);
+app.use("/api", apiLimiter, api);
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err instanceof Error ? err.message : "Unhandled request error");
   res.status(500).json({ error: "Something went wrong. Please try again." });
